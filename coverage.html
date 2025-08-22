@@ -1,0 +1,286 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>MarkovChainSimulator: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/Kilemonn/MarkovChainSimulator/MarkovChainSimulator.go (0.0%)</option>
+				
+				<option value="file1">github.com/Kilemonn/MarkovChainSimulator/config/markov-chain-config.go (98.1%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "flag"
+        "fmt"
+
+        "github.com/Kilemonn/MarkovChainSimulator/config"
+)
+
+const (
+        OPTION_FILE_PATH = "f"
+)
+
+func main() <span class="cov0" title="0">{
+        var configFilePath string
+
+        flag.StringVar(&amp;configFilePath, OPTION_FILE_PATH, "", "configuration file path")
+        flag.Parse()
+
+        if configFilePath == "" </span><span class="cov0" title="0">{
+                fmt.Printf("No file path provided with [-%s] argument option\n", OPTION_FILE_PATH)
+                return
+        }</span>
+
+        <span class="cov0" title="0">chain, err := config.FromYaml(configFilePath)
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Failed to read in yaml file at path [%s]. Error: %s\n", configFilePath, err.Error())
+                return
+        }</span>
+
+        <span class="cov0" title="0">err = chain.Validate()
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Printf("Configuration validation failed with error: %s\n", err.Error())
+                return
+        }</span>
+
+        <span class="cov0" title="0">result := chain.Simulate()
+        for k, v := range result </span><span class="cov0" title="0">{
+                fmt.Printf("%s - %d/%d = %.2f%%\n", k, v, chain.StepCount, (float64(v)/float64(chain.StepCount))*100)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package config
+
+import (
+        "fmt"
+        "math/rand/v2"
+        "os"
+
+        "gopkg.in/yaml.v3"
+)
+
+type MarkovChainConfig struct {
+        InitialState string `yaml:"initialState"`
+        StepCount    uint   `yaml:"stepCount"`
+        States       []MarkovChainState
+}
+
+type MarkovChainState struct {
+        Id          string
+        Transitions []MarkovChainTransition
+}
+
+type MarkovChainTransition struct {
+        State  string
+        Chance float64
+}
+
+func (config MarkovChainConfig) Validate() error <span class="cov8" title="1">{
+        if len(config.States) == 0 </span><span class="cov8" title="1">{
+                return fmt.Errorf("no states provided in configuration")
+        }</span>
+
+        <span class="cov8" title="1">if !config.hasState(config.InitialState) </span><span class="cov8" title="1">{
+                return fmt.Errorf("initial state [%s] does not exist in states list", config.InitialState)
+        }</span>
+
+        <span class="cov8" title="1">for _, state := range config.States </span><span class="cov8" title="1">{
+                chanceTotal := 0.0
+                if len(state.Transitions) == 0 </span><span class="cov8" title="1">{
+                        return fmt.Errorf("no transitions from state [%s] are defined", state.Id)
+                }</span>
+
+                <span class="cov8" title="1">for _, transition := range state.Transitions </span><span class="cov8" title="1">{
+                        if !config.hasState(transition.State) </span><span class="cov8" title="1">{
+                                return fmt.Errorf("transition to state [%s] defined in transition from state [%s] does not exist",
+                                        transition.State, state.Id)
+                        }</span>
+
+                        <span class="cov8" title="1">if transition.Chance &lt;= 0 </span><span class="cov8" title="1">{
+                                return fmt.Errorf("undefined or non-positive chance value [%f] set for transition to state [%s] from state [%s]",
+                                        transition.Chance, transition.State, state.Id)
+                        }</span>
+                        <span class="cov8" title="1">chanceTotal += transition.Chance</span>
+                }
+
+                <span class="cov8" title="1">if chanceTotal != 1.0 </span><span class="cov8" title="1">{
+                        return fmt.Errorf("combined chance total does not equal 1.0 but adds up to [%f] for transitions defined for state [%s]",
+                                chanceTotal, state.Id)
+                }</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (config MarkovChainConfig) hasState(stateId string) bool <span class="cov8" title="1">{
+        if len(config.States) == 0 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">for _, state := range config.States </span><span class="cov8" title="1">{
+                if state.Id == stateId </span><span class="cov8" title="1">{
+                        return true
+                }</span>
+        }
+
+        <span class="cov8" title="1">return false</span>
+}
+
+func (config MarkovChainConfig) Simulate() map[string]int <span class="cov8" title="1">{
+        state := config.getStateById(config.InitialState)
+        var count uint = 0
+        stateCount := make(map[string]int)
+
+        for count &lt; config.StepCount </span><span class="cov8" title="1">{
+                if val, exists := stateCount[state.Id]; exists </span><span class="cov8" title="1">{
+                        stateCount[state.Id] = val + 1
+                }</span> else<span class="cov8" title="1"> {
+                        stateCount[state.Id] = 1
+                }</span>
+
+                <span class="cov8" title="1">state = state.getNextState(config)
+
+                count += 1</span>
+        }
+
+        <span class="cov8" title="1">return stateCount</span>
+}
+
+func (config MarkovChainConfig) getStateById(stateId string) MarkovChainState <span class="cov8" title="1">{
+        for _, state := range config.States </span><span class="cov8" title="1">{
+                if state.Id == stateId </span><span class="cov8" title="1">{
+                        return state
+                }</span>
+        }
+
+        <span class="cov8" title="1">return MarkovChainState{}</span>
+}
+
+func (state MarkovChainState) getNextState(config MarkovChainConfig) MarkovChainState <span class="cov8" title="1">{
+        rng := rand.Float64()
+
+        val := 0.0
+        lastStateName := ""
+
+        for _, transition := range state.Transitions </span><span class="cov8" title="1">{
+                val += transition.Chance
+                if rng &lt;= val </span><span class="cov8" title="1">{
+                        return config.getStateById(transition.State)
+                }</span>
+                <span class="cov8" title="1">lastStateName = transition.State</span>
+        }
+
+        <span class="cov0" title="0">return config.getStateById(lastStateName)</span>
+}
+
+func FromYaml(configFilePath string) (config MarkovChainConfig, err error) <span class="cov8" title="1">{
+        data, err := os.ReadFile(configFilePath)
+        if err != nil </span><span class="cov8" title="1">{
+                fmt.Printf("Failed to read in file [%s]. Error: [%s].\n", configFilePath, err.Error())
+                return
+        }</span>
+
+        <span class="cov8" title="1">err = yaml.Unmarshal(data, &amp;config)
+        if err != nil </span><span class="cov8" title="1">{
+                fmt.Printf("Failed to unmarshal data from file [%s]. Error: [%s].\n", configFilePath, err.Error())
+        }</span>
+
+        <span class="cov8" title="1">return</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
